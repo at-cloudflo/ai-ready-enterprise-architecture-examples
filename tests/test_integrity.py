@@ -126,12 +126,12 @@ class ModelDriftTests(Base):
             validate_mappings(self.con, broken)
 
     def test_ontology_diagram_matches_model(self):
-        import re
-        figure = ROOT / "series" / "part03_ontology" / "figures" / "03-ontology.mmd"
+        figure = ROOT / "series" / "part03_ontology" / "figures" / "03-ontology.excalidraw"
         if not figure.exists():
             self.skipTest("figure not included in this checkout (public companion code)")
-        text = figure.read_text(encoding="utf-8")
-        drawn = set(re.findall(r"^\s*(\w+)\s*-->\|\s*(\w+)[^|]*\|\s*(\w+)", text, re.MULTILINE))
+        elements = json.loads(figure.read_text(encoding="utf-8"))["elements"]
+        drawn = {tuple(e["customData"]["relationship"]) for e in elements
+                 if e["type"] == "arrow" and "relationship" in e.get("customData", {})}
         modelled = {(r["from"], r["predicate"], r["to"]) for r in validate_ontology()["relationships"]}
         self.assertEqual(modelled, drawn)
 

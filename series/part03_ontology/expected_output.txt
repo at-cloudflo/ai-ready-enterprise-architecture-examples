@@ -1,0 +1,44 @@
+========================================================================
+Part 3 of 10 · Ontology Is Not a Graph Database
+ForgeWorks Manufacturing is fictional; every figure comes from data/.
+========================================================================
+
+-- The ontology, version 1.1: types and keys ---------------------------
+   type            key
+   --------------  ----------------------------
+   Supplier        suppliers.supplier_id
+   Component       components.component_id
+   Product         products.product_id
+   Customer        customers.customer_id
+   SalesOrder      orders.order_id
+   SalesOrderLine  order_lines.order_id+line_id
+   Shipment        shipments.shipment_id
+
+-- Approved relationships ----------------------------------------------
+   from            predicate   to              cardinality   impact flows  maps to
+   --------------  ----------  --------------  ------------  ------------  ----------------------------
+   Supplier        SUPPLIES    Component       one-to-many   forward       components.supplier_id
+   Component       USED_IN     Product         many-to-many  forward       bom.component_id+product_id
+   Customer        PLACES      SalesOrder      one-to-many   reverse       orders.customer_id
+   SalesOrder      HAS_LINE    SalesOrderLine  one-to-many   reverse       order_lines.order_id+line_id
+   SalesOrderLine  REFERENCES  Product         many-to-one   reverse       order_lines.product_id
+   Shipment        FULFILLS    SalesOrder      many-to-one   reverse       shipments.order_id
+   Competency questions:
+     - Which open sales order lines are structurally dependent on a delayed component?
+     - What is the certified open-order value by customer?
+
+-- A validated catalog, not a reasoner ---------------------------------
+   mappings checked against the live schema: 13
+   mapping to a table that does not exist -> ValueError: Ontology mapping names an unknown table: vendors.supplier_id
+   relationship nobody approved       -> ValueError: Runtime ontology contains nonapproved relations
+   Not checked here: inference, contradictions, cardinality (the database keys enforce that).
+
+-- The semantic model does not know what a component is ----------------
+   UnmodeledQuestion: Unsupported dimension: component_id
+
+-- The same ontology, two implementations ------------------------------
+   implementation                               open lines depending on CMP-9
+   -------------------------------------------  ------------------------------
+   hand-written four-table SQL join             [('SO-104', 1), ('SO-105', 1)]
+   walk over 26 edges generated from the model  [('SO-104', 1), ('SO-105', 1)]
+   agree: True
