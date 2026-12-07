@@ -1,6 +1,6 @@
 # Part 3 — Ontology Is Not a Graph Database
 
-Companion code for *Ontology Is Not a Graph Database*, Part 3 of *Beyond the Data Platform: Engineering the AI-Ready Enterprise*. The ontology as a validated catalog, its boundary with the semantic model, and two implementations of one path.
+Companion code for [*Ontology Is Not a Graph Database*](https://medium.com/@alitlili/ontology-is-not-a-graph-database-60748186d8e9), Part 3 of *Beyond the Data Platform: Engineering the AI-Ready Enterprise*. The ontology as a validated catalog, its boundary with the semantic model, and two implementations of one path.
 
 ```bash
 python3 -m series.part03_ontology
