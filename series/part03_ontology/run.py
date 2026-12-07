@@ -30,7 +30,7 @@ def main() -> None:
         draft = copy.deepcopy(model)
         draft["relationships"][0]["status"] = "proposed"
         note("relationship nobody approved       -> " + refused(lambda: validate_ontology(model=draft)))
-        note("Not checked here: inference, contradictions, cardinality (the database keys enforce that).")
+        note("Not checked here: inference, contradictions, cardinality (database keys enforce only part of it).")
 
         section("The semantic model does not know what a component is")
         note(refused(lambda: execute_plan(con, {"metrics": ["open_order_value"], "group_by": "component_id"},
@@ -43,6 +43,16 @@ def main() -> None:
               [("hand-written four-table SQL join", by_join),
                (f"walk over {len(projection.edges(con))} edges generated from the model", by_edges)])
         note(f"agree: {by_join == by_edges}")
+
+        section("A changed policy shows up as drift")
+        drifted = copy.deepcopy(model)
+        rule = next(r for r in drifted["relationships"] if r["predicate"] == "REFERENCES")
+        rule["impact_direction"] = "forward"
+        by_drifted = projection.connected_open_line_keys(con, "CMP-9", drifted)
+        table(["REFERENCES impact flows", "walk finds", "join finds", "agree"],
+              [("reverse (approved)", by_edges, by_join, by_edges == by_join),
+               ("forward (changed)", by_drifted, by_join, by_drifted == by_join)])
+        note("The walk follows the model; the join has the path written into its SQL. The test flags the difference.")
 
 
 if __name__ == "__main__":

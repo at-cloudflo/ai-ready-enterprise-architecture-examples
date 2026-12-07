@@ -31,7 +31,7 @@ ForgeWorks Manufacturing is fictional; every figure comes from data/.
    mappings checked against the live schema: 13
    mapping to a table that does not exist -> ValueError: Ontology mapping names an unknown table: vendors.supplier_id
    relationship nobody approved       -> ValueError: Runtime ontology contains nonapproved relations
-   Not checked here: inference, contradictions, cardinality (the database keys enforce that).
+   Not checked here: inference, contradictions, cardinality (database keys enforce only part of it).
 
 -- The semantic model does not know what a component is ----------------
    UnmodeledQuestion: Unsupported dimension: component_id
@@ -42,3 +42,10 @@ ForgeWorks Manufacturing is fictional; every figure comes from data/.
    hand-written four-table SQL join             [('SO-104', 1), ('SO-105', 1)]
    walk over 26 edges generated from the model  [('SO-104', 1), ('SO-105', 1)]
    agree: True
+
+-- A changed policy shows up as drift ----------------------------------
+   REFERENCES impact flows  walk finds                      join finds                      agree
+   -----------------------  ------------------------------  ------------------------------  -----
+   reverse (approved)       [('SO-104', 1), ('SO-105', 1)]  [('SO-104', 1), ('SO-105', 1)]  True
+   forward (changed)        []                              [('SO-104', 1), ('SO-105', 1)]  False
+   The walk follows the model; the join has the path written into its SQL. The test flags the difference.

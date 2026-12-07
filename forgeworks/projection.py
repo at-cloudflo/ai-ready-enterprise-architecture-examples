@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Optional
 from collections import deque
 
 from .governance import validate_ontology
@@ -17,8 +18,8 @@ EXTRACTORS = {
 }
 
 
-def edges(con: sqlite3.Connection) -> list[dict]:
-    model = validate_ontology()
+def edges(con: sqlite3.Connection, model: Optional[dict] = None) -> list[dict]:
+    model = validate_ontology(model=model)
     result = []
     for relationship in model["relationships"]:
         predicate = relationship["predicate"]
@@ -70,16 +71,16 @@ def reachable(adjacency: dict[str, list[str]], start: str) -> dict[str, int]:
     return depth
 
 
-def downstream(con: sqlite3.Connection, start: str) -> dict[str, int]:
-    return reachable(impact_adjacency(edges(con)), start)
+def downstream(con: sqlite3.Connection, start: str, model: Optional[dict] = None) -> dict[str, int]:
+    return reachable(impact_adjacency(edges(con, model)), start)
 
 
-def downstream_sql(con: sqlite3.Connection, start: str) -> dict[str, int]:
+def downstream_sql(con: sqlite3.Connection, start: str, model: Optional[dict] = None) -> dict[str, int]:
     con.execute("DROP TABLE IF EXISTS temp.impact_edge")
     con.execute("CREATE TEMP TABLE impact_edge (src TEXT NOT NULL, dst TEXT NOT NULL)")
     con.executemany(
         "INSERT INTO temp.impact_edge VALUES (?, ?)",
-        [(src, dst) for src, targets in impact_adjacency(edges(con)).items() for dst in targets],
+        [(src, dst) for src, targets in impact_adjacency(edges(con, model)).items() for dst in targets],
     )
     query = """
         WITH RECURSIVE walk(node, hops) AS (
@@ -95,8 +96,10 @@ def downstream_sql(con: sqlite3.Connection, start: str) -> dict[str, int]:
     return result
 
 
-def connected_open_line_keys(con: sqlite3.Connection, component_id: str) -> list[tuple[str, int]]:
-    reached = downstream(con, f"Component:{component_id}")
+def connected_open_line_keys(
+    con: sqlite3.Connection, component_id: str, model: Optional[dict] = None
+) -> list[tuple[str, int]]:
+    reached = downstream(con, f"Component:{component_id}", model)
     line_ids = sorted(node.split(":", 1)[1] for node in reached if node.startswith("SalesOrderLine:"))
     open_orders = {row[0] for row in con.execute(
         "SELECT order_id FROM orders WHERE order_status = 'open'")}
