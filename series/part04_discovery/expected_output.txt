@@ -1,0 +1,49 @@
+========================================================================
+Part 4 of 10 · Can AI Discover an Enterprise Ontology?
+ForgeWorks Manufacturing is fictional; every figure comes from data/.
+========================================================================
+
+-- Step one: identifier columns shared by more than one table ----------
+   column        found in                        status
+   ------------  ------------------------------  --------
+   component_id  bom, components, inventory      proposed
+   customer_id   customers, orders               proposed
+   order_id      order_lines, orders, shipments  proposed
+   product_id    bom, order_lines, products      proposed
+   supplier_id   components, suppliers           proposed
+
+-- Step two: directional proposals with profiling evidence -------------
+   proposed reference                                 declared FK  containment  max rows/key  in approved model
+   -------------------------------------------------  -----------  -----------  ------------  -----------------
+   bom.component_id -> components.component_id        True         1.0          2             True
+   inventory.component_id -> components.component_id  True         1.0          1             False
+   bom.component_id -> inventory.component_id         False        1.0          2             False
+   components.component_id -> inventory.component_id  False        1.0          1             False
+   orders.customer_id -> customers.customer_id        True         1.0          2             True
+   order_lines.order_id -> orders.order_id            True         1.0          2             True
+   shipments.order_id -> orders.order_id              True         1.0          1             True
+   order_lines.order_id -> shipments.order_id         False        1.0          2             False
+   orders.order_id -> shipments.order_id              False        1.0          1             False
+   bom.product_id -> products.product_id              True         1.0          2             True
+   order_lines.product_id -> products.product_id      True         1.0          2             True
+   suppliers.supplier_id -> components.supplier_id    False        1.0          1             False
+   components.supplier_id -> suppliers.supplier_id    True         1.0          1             True
+   13 proposals; 8 backed by a declared key; 7 in the ontology.
+   Containment is [1.0] for every one of them.
+   Precision of name matching plus profiling against the ontology: 7/13.
+   Recall: 6/6 approved relationships found; found by more than one key: bom.
+
+-- The five the data cannot rule out -----------------------------------
+   bom.component_id -> inventory.component_id
+     inventory is a stock snapshot, not the component master
+   components.component_id -> inventory.component_id
+     same: one row per component makes the snapshot look like the master
+   order_lines.order_id -> shipments.order_id
+     siblings: both refer to orders; accepting this approves Part 2's fan-out join
+   orders.order_id -> shipments.order_id
+     one shipment per order in the sample; an order can ship in parts
+   suppliers.supplier_id -> components.supplier_id
+     each supplier happens to supply one part; a supplier supplies many
+   True but out of scope: inventory.component_id -> components.component_id
+   (a real reference that no competency question needs).
+   Every proposal keeps status 'proposed'. Nothing here calls a language model.
